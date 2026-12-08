@@ -1,19 +1,24 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Công Cụ Trộn Đề Thi Chuyên Nghiệp (Hỗ Trợ Ảnh & Đồ Thị)</title>
+    <title>Công Cụ Trộn Đề Thi Chuyên Nghiệp (MathType, Equation, LaTeX & Đồ Thị)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Thư viện xử lý file DOCX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- Thư viện KaTeX hiển thị sắc nét công thức LaTeX, Equation & MathType -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         body {
             font-family: 'Inter', sans-serif;
             background-color: #f8fafc;
         }
-        .question-card img {
+        .question-card img.graph-img,
+        #richEditor img.graph-img {
             max-width: 100%;
             height: auto;
             border-radius: 0.5rem;
@@ -21,6 +26,19 @@
             display: block;
             border: 1px solid #e2e8f0;
             box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        /* Công thức MathType dạng ảnh WMF/PNG nhỏ inline nằm ngang dòng chữ */
+        img.math-inline-img {
+            display: inline-block !important;
+            vertical-align: middle !important;
+            margin: 0 2px !important;
+            border: none !important;
+            box-shadow: none !important;
+            max-height: 3.2em;
+            width: auto;
+        }
+        .katex {
+            font-size: 1.05em;
         }
         /* Custom scrollbar */
         ::-webkit-scrollbar {
@@ -55,11 +73,14 @@
                 </svg>
                 <div>
                     <h1 class="text-xl font-bold tracking-tight">Hệ Thống Trộn Đề Thông Minh</h1>
-                    <p class="text-xs text-indigo-200">Bảo toàn 100% ảnh đồ thị, hình vẽ & xử lý chuẩn thẻ [HDG]</p>
+                    <p class="text-xs text-indigo-200">Hỗ trợ MathType, Equation (OMML), LaTeX & Bảo toàn 100% ảnh tĩnh PNG/đồ thị</p>
                 </div>
             </div>
-            <div class="flex items-center gap-2 text-sm">
-                <span class="bg-indigo-800 px-3 py-1 rounded-full border border-indigo-500/40">Hỗ trợ DOCX & Nhập liệu trực tiếp</span>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="bg-indigo-800 px-2.5 py-1 rounded-full border border-indigo-500/40">MathType</span>
+                <span class="bg-indigo-800 px-2.5 py-1 rounded-full border border-indigo-500/40">Word Equation</span>
+                <span class="bg-indigo-800 px-2.5 py-1 rounded-full border border-indigo-500/40">LaTeX ($...$)</span>
+                <span class="bg-indigo-800 px-2.5 py-1 rounded-full border border-indigo-500/40">Ảnh PNG/Đồ thị</span>
             </div>
         </div>
     </header>
@@ -82,8 +103,8 @@
                         <svg class="w-8 h-8 mb-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                         </svg>
-                        <p class="text-sm text-slate-600"><span class="font-semibold text-indigo-600">Chọn tệp Word (.docx)</span> chứa hình ảnh đồ thị</p>
-                        <p class="text-xs text-slate-400 mt-1">Tự động trích xuất nguyên vẹn hình ảnh đính kèm trong từng câu</p>
+                        <p class="text-sm text-slate-600"><span class="font-semibold text-indigo-600">Chọn tệp Word (.docx)</span> chứa công thức & ảnh PNG</p>
+                        <p class="text-xs text-slate-400 mt-1">Tự động đọc MathType, Equation (<m:oMath>), LaTeX & tất cả ảnh PNG/JPG</p>
                     </div>
                     <input id="docxInput" type="file" accept=".docx" class="hidden" />
                 </label>
@@ -96,10 +117,10 @@
                 <!-- Hoặc chỉnh sửa/xem trước nội dung thô -->
                 <div class="mt-4">
                     <div class="flex items-center justify-between mb-1.5">
-                        <label class="text-xs font-medium text-slate-600">Dữ liệu đề thi đã nạp (Có thể chỉnh sửa chữ hoặc chèn thêm ảnh):</label>
-                        <button id="loadSampleBtn" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium">Nạp đề mẫu có đồ thị</button>
+                        <label class="text-xs font-medium text-slate-600">Dữ liệu đề thi đã nạp (Có thể sửa chữ, LaTeX hoặc dán ảnh):</label>
+                        <button id="loadSampleBtn" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium">Nạp đề mẫu (Đồ thị + Công thức)</button>
                     </div>
-                    <div id="richEditor" contenteditable="true" class="w-full h-64 p-3 text-sm border border-slate-300 rounded-lg overflow-y-auto focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50/50 space-y-2" placeholder="Dán nội dung đề thi vào đây (hỗ trợ dán trực tiếp hình ảnh từ Word/Chụp màn hình)..."></div>
+                    <div id="richEditor" contenteditable="true" class="w-full h-64 p-3 text-sm border border-slate-300 rounded-lg overflow-y-auto focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50/50 space-y-2" placeholder="Dán nội dung đề thi vào đây (hỗ trợ MathType, Equation, LaTeX $...$ và hình ảnh)..."></div>
                     <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
                         * Quy tắc nhận diện: Bắt đầu câu mới khi chữ <b>Câu</b> đứng đầu dòng. Mọi nội dung sau <b>[HDG]</b> (kể cả ký hiệu <i>a), b), A., B.</i>) được giữ nguyên thuộc phần lời giải cho tới khi gặp <b>Câu</b> tiếp theo ở đầu dòng.
                     </p>
@@ -163,7 +184,7 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                             </svg>
-                            Tải file Word (.doc) kèm Ảnh
+                            Tải file Word (.doc) kèm Công thức & Ảnh
                         </button>
                         <button onclick="window.print()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">
                             In / Lưu PDF
@@ -181,7 +202,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                         </svg>
                         <p class="text-sm font-medium text-slate-500">Khu vực hiển thị đề thi sau khi trộn</p>
-                        <p class="text-xs text-slate-400 mt-1 max-w-sm">Hình ảnh đồ thị trong câu hỏi và hướng dẫn giải sẽ được giữ nguyên kích thước và hiển thị sắc nét tại đây.</p>
+                        <p class="text-xs text-slate-400 mt-1 max-w-md">Tự động hiển thị sắc nét công thức MathType, Equation, LaTeX ($...$, $$...$$) và giữ nguyên toàn bộ hình ảnh tĩnh PNG / đồ thị.</p>
                     </div>
                 </div>
             </div>
@@ -189,14 +210,13 @@
     </main>
 
     <script>
-        // --- 1. TẠO ẢNH ĐỒ THỊ MẪU BẰNG CANVAS ĐỂ MINH HỌA TRỰC QUAN ---
+        // --- 1. TẠO ẢNH ĐỒ THỊ MẪU BẰNG CANVAS ---
         function generateSampleGraphDataURL() {
             const canvas = document.createElement('canvas');
             canvas.width = 480;
             canvas.height = 220;
             const ctx = canvas.getContext('2d');
 
-            // Nền trắng
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -205,7 +225,6 @@
             const gridStepX = 45;
             const gridStepY = 35;
 
-            // Vẽ lưới mờ
             ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = 1;
             for (let x = originX; x <= originX + 8 * gridStepX; x += gridStepX) {
@@ -221,34 +240,28 @@
                 ctx.stroke();
             }
 
-            // Trục tọa độ
             ctx.strokeStyle = '#1e293b';
             ctx.lineWidth = 1.8;
-            // Trục Ox (t)
             ctx.beginPath();
             ctx.moveTo(originX, originY);
             ctx.lineTo(originX + 8.6 * gridStepX, originY);
             ctx.stroke();
-            // Mũi tên Ox
             ctx.beginPath();
             ctx.moveTo(originX + 8.6 * gridStepX, originY);
             ctx.lineTo(originX + 8.6 * gridStepX - 8, originY - 4);
             ctx.lineTo(originX + 8.6 * gridStepX - 8, originY + 4);
             ctx.fill();
 
-            // Trục Oy (x)
             ctx.beginPath();
             ctx.moveTo(originX, originY + 2.3 * gridStepY);
             ctx.lineTo(originX, originY - 2.4 * gridStepY);
             ctx.stroke();
-            // Mũi tên Oy
             ctx.beginPath();
             ctx.moveTo(originX, originY - 2.4 * gridStepY);
             ctx.lineTo(originX - 4, originY - 2.4 * gridStepY + 8);
             ctx.lineTo(originX + 4, originY - 2.4 * gridStepY + 8);
             ctx.fill();
 
-            // Nhãn trục & giá trị
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 13px Times New Roman, serif';
             ctx.fillText('x (cm)', originX + 8, originY - 2.2 * gridStepY);
@@ -265,13 +278,11 @@
             ctx.textAlign = 'center';
             ctx.fillText('3', originX + 3 * gridStepX, originY - 6);
 
-            // Vẽ đường đồ thị hình sin: x = 20 cos(pi/2 * t - pi/3), với 1 ô ngang = 1s (t=0 -> x=10, t=0.67 -> x=20, t=2.67 -> x=-20)
-            // Khớp chính xác hình mẫu: t=0 ở 10, đỉnh ở gần 0.7 ô, cắt trục tại 1.67 ô, đáy ở 2.67 ô (gần 3)
             ctx.strokeStyle = '#0f172a';
             ctx.lineWidth = 2.5;
             ctx.beginPath();
             for (let px = 0; px <= 8 * gridStepX; px += 1) {
-                const t = px / gridStepX; // 1 ô = 1s
+                const t = px / gridStepX;
                 const xVal = 20 * Math.cos((Math.PI / 2) * t - Math.PI / 3);
                 const py = originY - (xVal / 10) * gridStepY;
                 if (px === 0) ctx.moveTo(originX + px, py);
@@ -282,7 +293,332 @@
             return canvas.toDataURL('image/png');
         }
 
-        // --- 2. QUẢN LÝ DỮ LIỆU & PARSER THÔNG MINH ---
+        // --- 2. BỘ CHUYỂN ĐỔI WORD EQUATION (OMML <m:oMath>) SANG LATEX ---
+        function ommlNodeToLatex(node) {
+            if (!node) return "";
+            const name = node.localName || node.nodeName.replace(/^m:/, '');
+
+            const childrenToLatex = (parent) => {
+                if (!parent) return "";
+                let res = "";
+                for (let child of parent.childNodes) {
+                    res += ommlNodeToLatex(child);
+                }
+                return res;
+            };
+
+            const getChildByLocalName = (parent, targetName) => {
+                if (!parent) return null;
+                for (let child of parent.childNodes) {
+                    const cName = child.localName || child.nodeName.replace(/^m:/, '');
+                    if (cName === targetName) return child;
+                }
+                return null;
+            };
+
+            switch (name) {
+                case "oMathPara":
+                    return `$$${childrenToLatex(node)}$$`;
+                case "oMath":
+                    if (node.parentNode && (node.parentNode.localName === "oMathPara" || node.parentNode.nodeName === "m:oMathPara")) {
+                        return childrenToLatex(node);
+                    }
+                    return `$${childrenToLatex(node)}$`;
+                case "r":
+                    return childrenToLatex(node);
+                case "t":
+                    return convertUnicodeMathSymbols(node.textContent);
+                case "f": {
+                    const num = childrenToLatex(getChildByLocalName(node, "num"));
+                    const den = childrenToLatex(getChildByLocalName(node, "den"));
+                    return `\\frac{${num}}{${den}}`;
+                }
+                case "sSup": {
+                    const base = childrenToLatex(getChildByLocalName(node, "e"));
+                    const sup = childrenToLatex(getChildByLocalName(node, "sup"));
+                    return `{${base}}^{${sup}}`;
+                }
+                case "sSub": {
+                    const base = childrenToLatex(getChildByLocalName(node, "e"));
+                    const sub = childrenToLatex(getChildByLocalName(node, "sub"));
+                    return `{${base}}_{${sub}}`;
+                }
+                case "sSubSup": {
+                    const base = childrenToLatex(getChildByLocalName(node, "e"));
+                    const sub = childrenToLatex(getChildByLocalName(node, "sub"));
+                    const sup = childrenToLatex(getChildByLocalName(node, "sup"));
+                    return `{${base}}_{${sub}}^{${sup}}`;
+                }
+                case "rad": {
+                    const deg = childrenToLatex(getChildByLocalName(node, "deg")).trim();
+                    const e = childrenToLatex(getChildByLocalName(node, "e"));
+                    return deg ? `\\sqrt[${deg}]{${e}}` : `\\sqrt{${e}}`;
+                }
+                case "d": {
+                    const dPr = getChildByLocalName(node, "dPr");
+                    let begChr = "(";
+                    let endChr = ")";
+                    if (dPr) {
+                        const begNode = getChildByLocalName(dPr, "begChr");
+                        const endNode = getChildByLocalName(dPr, "endChr");
+                        if (begNode) begChr = begNode.getAttribute("m:val") || begNode.getAttribute("val") || "(";
+                        if (endNode) endChr = endNode.getAttribute("m:val") || endNode.getAttribute("val") || ")";
+                    }
+                    const leftBracket = begChr === "{" ? "\\{" : (begChr === "" ? "." : begChr);
+                    const rightBracket = endChr === "}" ? "\\}" : (endChr === "" ? "." : endChr);
+                    const eNodes = [];
+                    for (let c of node.childNodes) {
+                        if ((c.localName || c.nodeName.replace(/^m:/, '')) === "e") {
+                            eNodes.push(childrenToLatex(c));
+                        }
+                    }
+                    return `\\left${leftBracket} ${eNodes.join(", ")} \\right${rightBracket}`;
+                }
+                case "nary": {
+                    const naryPr = getChildByLocalName(node, "naryPr");
+                    let chr = "\\int";
+                    if (naryPr) {
+                        const chrNode = getChildByLocalName(naryPr, "chr");
+                        const val = chrNode ? (chrNode.getAttribute("m:val") || chrNode.getAttribute("val")) : "∫";
+                        if (val === "∑") chr = "\\sum";
+                        else if (val === "∏") chr = "\\prod";
+                        else if (val === "∮") chr = "\\oint";
+                    }
+                    const sub = childrenToLatex(getChildByLocalName(node, "sub")).trim();
+                    const sup = childrenToLatex(getChildByLocalName(node, "sup")).trim();
+                    const e = childrenToLatex(getChildByLocalName(node, "e"));
+                    return `${chr}${sub ? `_{${sub}}` : ""}${sup ? `^{${sup}}` : ""} ${e}`;
+                }
+                case "func": {
+                    const fName = childrenToLatex(getChildByLocalName(node, "fName")).trim();
+                    const e = childrenToLatex(getChildByLocalName(node, "e"));
+                    const stdFuncs = ["sin", "cos", "tan", "cot", "log", "ln", "lim", "arcsin", "arccos", "arctan"];
+                    const formattedName = stdFuncs.includes(fName) ? `\\${fName}` : `\\operatorname{${fName}}`;
+                    return `${formattedName} ${e}`;
+                }
+                case "acc": {
+                    const accPr = getChildByLocalName(node, "accPr");
+                    let chr = "\\hat";
+                    if (accPr) {
+                        const chrNode = getChildByLocalName(accPr, "chr");
+                        const val = chrNode ? (chrNode.getAttribute("m:val") || chrNode.getAttribute("val")) : "";
+                        if (val === "\u20D7" || val === "→") chr = "\\vec";
+                        else if (val === "\u0304" || val === "¯") chr = "\\overline";
+                        else if (val === "\u0303" || val === "~") chr = "\\tilde";
+                    }
+                    const e = childrenToLatex(getChildByLocalName(node, "e"));
+                    return `${chr}{${e}}`;
+                }
+                case "bar": {
+                    const e = childrenToLatex(getChildByLocalName(node, "e"));
+                    return `\\overline{${e}}`;
+                }
+                case "eqArr": {
+                    const rows = [];
+                    for (let c of node.childNodes) {
+                        if ((c.localName || c.nodeName.replace(/^m:/, '')) === "e") {
+                            rows.push(childrenToLatex(c));
+                        }
+                    }
+                    return `\\begin{aligned} ${rows.join(" \\\\ ")} \\end{aligned}`;
+                }
+                case "m": {
+                    const rows = [];
+                    for (let mr of node.childNodes) {
+                        if ((mr.localName || mr.nodeName.replace(/^m:/, '')) === "mr") {
+                            const cells = [];
+                            for (let e of mr.childNodes) {
+                                if ((e.localName || e.nodeName.replace(/^m:/, '')) === "e") {
+                                    cells.push(childrenToLatex(e));
+                                }
+                            }
+                            rows.push(cells.join(" & "));
+                        }
+                    }
+                    return `\\begin{matrix} ${rows.join(" \\\\ ")} \\end{matrix}`;
+                }
+                case "rPr":
+                case "fPr":
+                case "sSupPr":
+                case "sSubPr":
+                case "radPr":
+                case "dPr":
+                case "naryPr":
+                case "funcPr":
+                case "accPr":
+                case "ctrlPr":
+                    return "";
+                default:
+                    return childrenToLatex(node);
+            }
+        }
+
+        function convertUnicodeMathSymbols(str) {
+            const map = {
+                'π': '\\pi ', 'ω': '\\omega ', 'Ω': '\\Omega ', 'φ': '\\varphi ', 'ϕ': '\\phi ',
+                'α': '\\alpha ', 'β': '\\beta ', 'γ': '\\gamma ', 'Δ': '\\Delta ', 'δ': '\\delta ',
+                'λ': '\\lambda ', 'μ': '\\mu ', 'ε': '\\varepsilon ', 'θ': '\\theta ', 'ρ': '\\rho ',
+                'σ': '\\sigma ', 'τ': '\\tau ', '∞': '\\infty ', '±': '\\pm ', '∓': '\\mp ',
+                '×': '\\times ', '÷': '\\div ', '⋅': '\\cdot ', '·': '\\cdot ', '≤': '\\le ',
+                '≥': '\\ge ', '≠': '\\ne ', '≈': '\\approx ', '≡': '\\equiv ', '→': '\\to ',
+                '⇒': '\\Rightarrow ', '⇔': '\\Leftrightarrow ', '°': '^\\circ '
+            };
+            return str.replace(/[πωΩφϕαβγΔδλμεθρστ∞±∓×÷⋅·≤≥≠≈≡→⇒⇔°]/g, m => map[m] || m);
+        }
+
+        // --- 3. BỘ GIẢI MÃ NHỊ PHÂN MATHTYPE (MTEF OLE OBJECT) SANG LATEX ---
+        function parseMathTypeBinaryToLatex(uint8Array) {
+            try {
+                let mtefOffset = -1;
+                for (let i = 0; i < uint8Array.length - 10; i++) {
+                    if ((uint8Array[i] === 0x05 || uint8Array[i] === 0x03) &&
+                        (uint8Array[i + 1] === 0x01 || uint8Array[i + 1] === 0x00) &&
+                        (uint8Array[i + 2] === 0x00 || uint8Array[i + 2] === 0x01)) {
+                        const sliceStr = new TextDecoder("ascii", { fatal: false }).decode(uint8Array.slice(i + 3, i + 30));
+                        if (sliceStr.includes("MathType") || sliceStr.includes("DSMT") || sliceStr.includes("Equation")) {
+                            let nullPos = i + 3;
+                            while (nullPos < uint8Array.length && uint8Array[nullPos] !== 0) nullPos++;
+                            mtefOffset = nullPos + 2;
+                            break;
+                        }
+                    }
+                }
+
+                if (mtefOffset === -1 || mtefOffset >= uint8Array.length) return null;
+
+                let pos = mtefOffset;
+                const readByte = () => (pos < uint8Array.length ? uint8Array[pos++] : 0);
+                const readUint16 = () => {
+                    const lo = readByte();
+                    const hi = readByte();
+                    return lo | (hi << 8);
+                };
+
+                const mtCodeToLatex = (code) => {
+                    if (code >= 0x0020 && code <= 0x007E) {
+                        const ch = String.fromCharCode(code);
+                        if (ch === '{' || ch === '}') return '\\' + ch;
+                        return ch;
+                    }
+                    const special = {
+                        0x00B1: '\\pm ', 0x00D7: '\\times ', 0x00F7: '\\div ', 0x00B0: '^\\circ ',
+                        0x0394: '\\Delta ', 0x03A9: '\\Omega ', 0x03B1: '\\alpha ', 0x03B2: '\\beta ',
+                        0x03B3: '\\gamma ', 0x03B4: '\\delta ', 0x03B5: '\\varepsilon ', 0x03B8: '\\theta ',
+                        0x03BB: '\\lambda ', 0x03BC: '\\mu ', 0x03C0: '\\pi ', 0x03C1: '\\rho ',
+                        0x03C3: '\\sigma ', 0x03C6: '\\varphi ', 0x03C9: '\\omega ', 0x221E: '\\infty ',
+                        0x2248: '\\approx ', 0x2260: '\\ne ', 0x2264: '\\le ', 0x2265: '\\ge ',
+                        0x22C5: '\\cdot ', 0x2192: '\\to ', 0x21D2: '\\Rightarrow ', 0x21D4: '\\Leftrightarrow '
+                    };
+                    return special[code] || '';
+                };
+
+                const parseRecords = (stopOnEnd = true, maxSteps = 2000) => {
+                    let out = "";
+                    let steps = 0;
+                    while (pos < uint8Array.length && steps++ < maxSteps) {
+                        const tag = readByte();
+                        const recType = tag & 0x0F;
+                        const options = tag & 0xF0;
+
+                        if (recType === 0) {
+                            if (stopOnEnd) break;
+                            continue;
+                        } else if (recType === 1) {
+                            if (options & 0x10) { readByte(); readByte(); }
+                            out += parseRecords(true);
+                        } else if (recType === 2) {
+                            if (options & 0x10) { readByte(); readByte(); }
+                            readByte();
+                            const mtcode = readUint16();
+                            let chLatex = mtCodeToLatex(mtcode);
+                            if (options & 0x20) {
+                                const emb = parseRecords(true);
+                                if (emb.includes("vec")) chLatex = `\\vec{${chLatex}}`;
+                                else if (emb.includes("bar")) chLatex = `\\overline{${chLatex}}`;
+                                else if (emb.includes("hat")) chLatex = `\\hat{${chLatex}}`;
+                            }
+                            out += chLatex;
+                        } else if (recType === 3) {
+                            if (options & 0x10) { readByte(); readByte(); }
+                            const selector = readByte();
+                            readUint16();
+                            readByte();
+
+                            const slots = [];
+                            while (pos < uint8Array.length) {
+                                const nextTag = uint8Array[pos];
+                                if ((nextTag & 0x0F) === 0) {
+                                    readByte();
+                                    break;
+                                }
+                                if ((nextTag & 0x0F) === 1) {
+                                    readByte();
+                                    if (nextTag & 0x10) { readByte(); readByte(); }
+                                    slots.push(parseRecords(true));
+                                } else {
+                                    slots.push(parseRecords(true));
+                                    break;
+                                }
+                            }
+
+                            if (selector === 10 || selector === 11) {
+                                out += `\\frac{${slots[0] || ''}}{${slots[1] || ''}}`;
+                            } else if (selector === 12) {
+                                const rad = slots[0] || '';
+                                const deg = slots[1] || '';
+                                out += deg.trim() ? `\\sqrt[${deg}]{${rad}}` : `\\sqrt{${rad}}`;
+                            } else if (selector === 13) {
+                                out += `_{${slots[0] || ''}}`;
+                            } else if (selector === 14) {
+                                out += `^{${slots[0] || ''}}`;
+                            } else if (selector === 15) {
+                                out += `_{${slots[0] || ''}}^{${slots[1] || ''}}`;
+                            } else if (selector >= 0 && selector <= 9) {
+                                const pairMap = {
+                                    0: ['(', ')'], 1: ['[', ']'], 2: ['\\{', '\\}'], 3: ['|', '|'],
+                                    4: ['\\|', '\\|'], 5: ['\\langle ', '\\rangle ']
+                                };
+                                const [l, r] = pairMap[selector] || ['(', ')'];
+                                out += `\\left${l}${slots[0] || ''}\\right${r}`;
+                            } else if (selector >= 16 && selector <= 21) {
+                                const sym = selector <= 18 ? '\\int' : '\\sum';
+                                out += `${sym}_{${slots[1] || ''}}^{${slots[2] || ''}} ${slots[0] || ''}`;
+                            } else {
+                                out += slots.join(" ");
+                            }
+                        } else if (recType === 6) {
+                            if (options & 0x10) { readByte(); readByte(); }
+                            const embType = readByte();
+                            if (embType === 2 || embType === 3) out += "bar";
+                            else if (embType === 6 || embType === 7 || embType === 12 || embType === 13) out += "vec";
+                            else if (embType === 4) out += "hat";
+                        } else if (recType === 8) {
+                            readByte();
+                            while (pos < uint8Array.length && readByte() !== 0) {}
+                        } else if (recType === 9 || recType === 10 || recType === 11 || recType === 12 || recType === 13 || recType === 14) {
+                            if (recType === 9) {
+                                const szType = readByte();
+                                if (szType === 101) readUint16();
+                                else { readByte(); readByte(); }
+                            }
+                        } else {
+                            break;
+                        }
+                    }
+                    return out;
+                };
+
+                const latexResult = parseRecords(true).trim();
+                if (latexResult && latexResult.length > 0 && /[a-zA-Z0-9\\]/.test(latexResult)) {
+                    return `$${latexResult}$`;
+                }
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // --- 4. QUẢN LÝ DỮ LIỆU & PARSER THÔNG MINH ---
         const richEditor = document.getElementById('richEditor');
         const docxInput = document.getElementById('docxInput');
         const fileStatus = document.getElementById('fileStatus');
@@ -295,32 +631,31 @@
             statusMessage.textContent = msg;
             statusMessage.className = `my-3 p-3 rounded-lg text-sm ${isError ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}`;
             statusMessage.classList.remove('hidden');
-            setTimeout(() => statusMessage.classList.add('hidden'), 5000);
+            setTimeout(() => statusMessage.classList.add('hidden'), 6000);
         }
 
-        // Nạp đề mẫu giống hệt cấu trúc ảnh người dùng gửi
         document.getElementById('loadSampleBtn').addEventListener('click', () => {
             const imgDataUrl = generateSampleGraphDataURL();
             richEditor.innerHTML = `
-                <p><strong>Câu 20:</strong> <em>(1,5 điểm)</em> Một vật có khối lượng m = 200g dao động điều hòa có đồ thị li độ - thời gian như hình vẽ.</p>
-                <p><img src="${imgDataUrl}" alt="Đồ thị li độ thời gian" style="max-width: 420px; display: block; margin: 8px auto;" /></p>
+                <p><strong>Câu 20:</strong> <em>(1,5 điểm)</em> Một vật có khối lượng $m = 200\\text{ g}$ dao động điều hòa có đồ thị li độ - thời gian như hình vẽ.</p>
+                <p><img src="${imgDataUrl}" class="graph-img" alt="Đồ thị li độ thời gian" style="max-width: 420px; display: block; margin: 8px auto;" /></p>
                 <p>a) Xác định biên độ và chu kì của vật.</p>
-                <p>b) Viết biểu thức thế năng của vật theo thời gian. Lấy &pi;<sup>2</sup> = 10.</p>
+                <p>b) Viết biểu thức thế năng của vật theo thời gian. Lấy $\\pi^2 = 10$.</p>
                 <p><strong>[HDG]</strong></p>
                 <p>a) Từ đồ thị ta có:</p>
-                <p>- Biên độ dao động: A = 20 cm = 0,2 m.</p>
-                <p>- Tại t = 0 vật ở li độ x = 10 cm = A/2 và đang đi theo chiều dương. Đến t = 3 s vật đi qua vị trí biên âm gần nhất nên chu kì T = 4 s.</p>
-                <p>b) Tần số góc &omega; = 2&pi;/T = &pi;/2 (rad/s). Pha ban đầu &phi; = -&pi;/3 (rad).</p>
-                <p>Biểu thức thế năng: W<sub>t</sub> = 0,5.m.&omega;<sup>2</sup>.A<sup>2</sup>.cos<sup>2</sup>(&omega;t + &phi;) = 0,1.cos<sup>2</sup>(&pi;t/2 - &pi;/3) (J).</p>
-                <p><strong>Câu 21:</strong> Một chất điểm dao động điều hòa với phương trình x = 5cos(4&pi;t + &pi;/6) (cm). Tốc độ cực đại của chất điểm là</p>
-                <p>A. 20&pi; cm/s.</p>
-                <p>B. 5 cm/s.</p>
-                <p>C. 4&pi; cm/s.</p>
-                <p>D. 80&pi;<sup>2</sup> cm/s.</p>
+                <p>- Biên độ dao động: $A = 20\\text{ cm} = 0,2\\text{ m}$.</p>
+                <p>- Tại $t = 0$ vật ở li độ $x = 10\\text{ cm} = \\frac{A}{2}$ và đang đi theo chiều dương. Đến $t = 3\\text{ s}$ vật đi qua vị trí biên âm gần nhất nên chu kì $T = 4\\text{ s}$.</p>
+                <p>b) Tần số góc $\\omega = \\frac{2\\pi}{T} = \\frac{\\pi}{2}\\text{ (rad/s)}$. Pha ban đầu $\\varphi = -\\frac{\\pi}{3}\\text{ (rad)}$.</p>
+                <p>Biểu thức thế năng: $$W_t = \\frac{1}{2}m\\omega^2 A^2 \\cos^2(\\omega t + \\varphi) = 0,1\\cos^2\\left(\\frac{\\pi}{2}t - \\frac{\\pi}{3}\\right)\\text{ (J)}$$</p>
+                <p><strong>Câu 21:</strong> Một chất điểm dao động điều hòa với phương trình $x = 5\\cos\\left(4\\pi t + \\frac{\\pi}{6}\\right)\\text{ (cm)}$. Tốc độ cực đại của chất điểm là</p>
+                <p>A. $v_{\\max} = 20\\pi\\text{ cm/s}$.</p>
+                <p>B. $v_{\\max} = 5\\text{ cm/s}$.</p>
+                <p>C. $v_{\\max} = 4\\pi\\text{ cm/s}$.</p>
+                <p>D. $v_{\\max} = 80\\pi^2\\text{ cm/s}$.</p>
                 <p><strong>[HDG]</strong></p>
-                <p>A. Tốc độ cực đại v<sub>max</sub> = &omega;A = 4&pi;.5 = 20&pi; cm/s.</p>
+                <p>A. Tốc độ cực đại $v_{\\max} = \\omega A = 4\\pi \\cdot 5 = 20\\pi\\text{ cm/s}$.</p>
             `;
-            showAlert('Đã nạp đề mẫu có ảnh đồ thị và lời giải [HDG]!');
+            showAlert('Đã nạp đề mẫu có ảnh đồ thị PNG, công thức phân số/lượng giác/căn thức và lời giải [HDG]!');
         });
 
         document.getElementById('clearDataBtn').addEventListener('click', () => {
@@ -329,76 +664,244 @@
             fileStatus.classList.add('hidden');
         });
 
-        // --- 3. ĐỌC FILE DOCX VÀ TRÍCH XUẤT NGUYÊN VẸN ẢNH (<w:drawing>, <v:imagedata>) ---
+        // --- 5. ĐỌC FILE DOCX: XỬ LÝ TOÀN DIỆN ẢNH TĨNH PNG + MATHTYPE + EQUATION (OMML) + LATEX ---
+        // Chuẩn hóa đường dẫn tệp bên trong gói nén ZIP của Word
+        function resolveZipPath(zip, rawTarget) {
+            if (!rawTarget) return null;
+            let clean = rawTarget.replace(/\\/g, '/').replace(/^\/+/, '');
+            if (clean.startsWith('../')) {
+                clean = clean.replace(/^(\.\.\/)+/, '');
+            } else if (!clean.startsWith('word/')) {
+                clean = `word/${clean}`;
+            }
+            if (zip.file(clean)) return clean;
+
+            // Tìm kiếm dự phòng theo tên tệp trong thư mục word/media/
+            const fileName = clean.split('/').pop();
+            const matchedPaths = Object.keys(zip.files).filter(k => k.toLowerCase().endsWith('/' + fileName.toLowerCase()));
+            return matchedPaths.length > 0 ? matchedPaths[0] : null;
+        }
+
+        // Helper đọc thuộc tính có hoặc không có tiền tố namespace (ví dụ r:embed, embed, r:id, id)
+        function getAttrAnyNs(el, attrLocalName) {
+            if (!el || !el.getAttribute) return null;
+            return el.getAttribute(`r:${attrLocalName}`) ||
+                   el.getAttribute(attrLocalName) ||
+                   el.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", attrLocalName);
+        }
+
         docxInput.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (!file) return;
 
             try {
-                fileNameText.textContent = `Đang đọc: ${file.name}...`;
+                fileNameText.textContent = `Đang phân tích công thức & ảnh tĩnh PNG: ${file.name}...`;
                 fileStatus.classList.remove('hidden');
 
                 const arrayBuffer = await file.arrayBuffer();
                 const zip = await JSZip.loadAsync(arrayBuffer);
 
-                // 1. Đọc danh sách quan hệ ảnh (document.xml.rels) để lấy đường dẫn file ảnh trong word/media/
-                const relsXmlText = await zip.file("word/_rels/document.xml.rels").async("text");
+                // 1. Đọc document.xml.rels (và các file .rels phụ nếu có) để ánh xạ toàn bộ rId -> đường dẫn media/oleObject
                 const parser = new DOMParser();
-                const relsDoc = parser.parseFromString(relsXmlText, "application/xml");
-                const relationships = relsDoc.getElementsByTagName("Relationship");
-                
-                const relMap = {};
-                for (let rel of relationships) {
-                    const id = rel.getAttribute("Id");
-                    const target = rel.getAttribute("Target");
-                    const type = rel.getAttribute("Type") || "";
-                    if (type.includes("image")) {
-                        // Chuẩn hóa đường dẫn trong zip
-                        const fullPath = target.startsWith("/") ? target.slice(1) : `word/${target.replace(/^..\//, '')}`;
-                        relMap[id] = fullPath;
+                const imageRelMap = {};
+                const oleRelMap = {};
+
+                const relFiles = Object.keys(zip.files).filter(name => name.endsWith('.rels'));
+                for (const relFilePath of relFiles) {
+                    const relsXmlText = await zip.file(relFilePath).async("text");
+                    const relsDoc = parser.parseFromString(relsXmlText, "application/xml");
+                    const relationships = relsDoc.getElementsByTagName("Relationship");
+
+                    for (let rel of relationships) {
+                        const id = rel.getAttribute("Id");
+                        const target = rel.getAttribute("Target");
+                        const type = rel.getAttribute("Type") || "";
+                        const resolvedPath = resolveZipPath(zip, target);
+
+                        if (resolvedPath) {
+                            if (type.includes("image") || /\.(png|jpe?g|gif|bmp|webp|svg|wmf|emf)$/i.test(resolvedPath)) {
+                                // Ưu tiên mối quan hệ từ document.xml.rels nếu trùng rId
+                                if (!imageRelMap[id] || relFilePath.includes("document.xml.rels")) {
+                                    imageRelMap[id] = resolvedPath;
+                                }
+                            } else if (type.includes("oleObject") || type.includes("package")) {
+                                if (!oleRelMap[id] || relFilePath.includes("document.xml.rels")) {
+                                    oleRelMap[id] = resolvedPath;
+                                }
+                            }
+                        }
                     }
                 }
 
-                // 2. Chuyển tất cả ảnh trong word/media thành DataURL (Base64) để giữ nguyên 100% ảnh gốc
+                // 2. Chuyển tất cả ảnh tĩnh (PNG, JPG, GIF, BMP, WEBP...) trong word/media thành DataURL (Base64) chuẩn xác
                 const imageDataMap = {};
-                for (const [rId, path] of Object.entries(relMap)) {
+                const mimeLookup = {
+                    'png': 'image/png',
+                    'jpg': 'image/jpeg',
+                    'jpeg': 'image/jpeg',
+                    'gif': 'image/gif',
+                    'bmp': 'image/bmp',
+                    'webp': 'image/webp',
+                    'svg': 'image/svg+xml',
+                    'wmf': 'image/x-wmf',
+                    'emf': 'image/x-emf'
+                };
+
+                for (const [rId, path] of Object.entries(imageRelMap)) {
                     const imgFile = zip.file(path);
                     if (imgFile) {
                         const base64 = await imgFile.async("base64");
                         const ext = path.split('.').pop().toLowerCase();
-                        const mime = ext === 'png' ? 'image/png' : (ext === 'gif' ? 'image/gif' : 'image/jpeg');
-                        imageDataMap[rId] = `data:${mime};base64,${base64}`;
+                        const mime = mimeLookup[ext] || 'image/png';
+                        imageDataMap[rId] = {
+                            dataUrl: `data:${mime};base64,${base64}`,
+                            ext: ext,
+                            path: path
+                        };
                     }
                 }
 
-                // 3. Phân tích document.xml theo từng đoạn văn (<w:p>) giữ nguyên thứ tự chữ và ảnh
+                // 3. Giải mã các đối tượng nhúng MathType (word/embeddings/oleObject*.bin) sang LaTeX
+                const oleLatexMap = {};
+                for (const [rId, path] of Object.entries(oleRelMap)) {
+                    const oleFile = zip.file(path);
+                    if (oleFile) {
+                        const binData = await oleFile.async("uint8array");
+                        const parsedLatex = parseMathTypeBinaryToLatex(binData);
+                        if (parsedLatex) {
+                            oleLatexMap[rId] = parsedLatex;
+                        }
+                    }
+                }
+
+                // 4. Phân tích document.xml theo từng đoạn văn (<w:p>)
                 const docXmlText = await zip.file("word/document.xml").async("text");
                 const xmlDoc = parser.parseFromString(docXmlText, "application/xml");
                 const paragraphs = xmlDoc.getElementsByTagName("w:p");
 
                 let htmlOutput = "";
+                let equationCount = 0;
+                let mathTypeCount = 0;
+                let staticImageCount = 0;
 
                 for (let p of paragraphs) {
+                    // Bỏ qua đoạn văn nằm lồng bên trong một đoạn văn khác (ví dụ textbox lồng nhau) để tránh lặp 2 lần
+                    let parentP = p.parentNode;
+                    let isNestedParagraph = false;
+                    while (parentP) {
+                        if (parentP.nodeName === "w:p") {
+                            isNestedParagraph = true;
+                            break;
+                        }
+                        parentP = parentP.parentNode;
+                    }
+                    if (isNestedParagraph) continue;
+
                     let pHtml = "";
-                    // Duyệt đệ quy các node con trong đoạn văn để lấy text (<w:t>) và ảnh (<a:blip> hoặc <v:imagedata>)
+                    const seenImagesInParagraph = new Set(); // Chống lặp ảnh nếu Word lưu 2 nhánh fallback (mc:Choice và mc:Fallback)
+
                     const walkNodes = (node) => {
                         if (!node) return;
                         const name = node.nodeName;
+                        const local = node.localName || name.replace(/^[^:]+:/, '');
 
+                        // Bỏ qua nhánh mc:Fallback nếu mc:Choice đã xử lý hình ảnh/công thức hiện đại
+                        if (name === "mc:Fallback") {
+                            // Chỉ duyệt mc:Fallback nếu trong nhánh anh em mc:Choice không chứa ảnh/công thức
+                            const parentAlt = node.parentNode;
+                            if (parentAlt && parentAlt.nodeName === "mc:AlternateContent") {
+                                const hasChoiceContent = parentAlt.getElementsByTagName("mc:Choice").length > 0;
+                                if (hasChoiceContent) return;
+                            }
+                        }
+
+                        // Trường hợp A: Công thức Word Equation chuẩn (<m:oMathPara> hoặc <m:oMath>)
+                        if (local === "oMathPara" || local === "oMath") {
+                            const latex = ommlNodeToLatex(node);
+                            if (latex) {
+                                pHtml += ` ${latex} `;
+                                equationCount++;
+                            }
+                            return;
+                        }
+
+                        // Trường hợp B: Đối tượng MathType nhúng (<w:object>)
+                        if (name === "w:object") {
+                            let oleId = null;
+                            let previewImgId = null;
+
+                            const scanObject = (objNode) => {
+                                if (!objNode) return;
+                                const oLocal = objNode.localName || objNode.nodeName.replace(/^[^:]+:/, '');
+                                if (oLocal === "OLEObject") {
+                                    const progId = objNode.getAttribute("ProgID") || "";
+                                    if (progId.includes("Equation") || progId.includes("MathType")) {
+                                        oleId = getAttrAnyNs(objNode, "id");
+                                    }
+                                } else if (oLocal === "imagedata") {
+                                    previewImgId = getAttrAnyNs(objNode, "id");
+                                }
+                                for (let c of objNode.childNodes) scanObject(c);
+                            };
+                            scanObject(node);
+
+                            if (oleId && oleLatexMap[oleId]) {
+                                pHtml += ` ${oleLatexMap[oleId]} `;
+                                mathTypeCount++;
+                            } else if (previewImgId && imageDataMap[previewImgId]) {
+                                const imgObj = imageDataMap[previewImgId];
+                                pHtml += `<img src="${imgObj.dataUrl}" class="math-inline-img" alt="Công thức MathType" />`;
+                                mathTypeCount++;
+                            }
+                            return;
+                        }
+
+                        // Trường hợp C: Ảnh tĩnh PNG / JPG / GIF trong DrawingML (<a:blip> bên trong <w:drawing>)
+                        if (local === "blip") {
+                            const embedId = getAttrAnyNs(node, "embed") || getAttrAnyNs(node, "link");
+                            if (embedId && imageDataMap[embedId] && !seenImagesInParagraph.has(embedId)) {
+                                seenImagesInParagraph.add(embedId);
+                                const imgObj = imageDataMap[embedId];
+                                // Kiểm tra kích thước ảnh trong <wp:extent cx="..." cy="..."/> (đơn vị EMU: 914400 EMU = 1 inch = 96px)
+                                let widthPx = null;
+                                let pNode = node.parentNode;
+                                while (pNode && pNode.nodeName !== "w:drawing") {
+                                    pNode = pNode.parentNode;
+                                }
+                                if (pNode) {
+                                    const extentNodes = pNode.getElementsByTagName("wp:extent");
+                                    if (extentNodes.length > 0) {
+                                        const cx = parseInt(extentNodes[0].getAttribute("cx") || "0", 10);
+                                        if (cx > 0) {
+                                            widthPx = Math.round(cx / 9525); // 1px = 9525 EMU
+                                        }
+                                    }
+                                }
+                                const isSmallInline = widthPx !== null && widthPx <= 75;
+                                const imgClass = isSmallInline ? "math-inline-img" : "graph-img";
+                                const styleAttr = (!isSmallInline && widthPx) ? ` style="max-width: ${Math.min(widthPx, 560)}px;"` : "";
+                                pHtml += `<img src="${imgObj.dataUrl}" class="${imgClass}"${styleAttr} alt="Ảnh hình vẽ PNG" />`;
+                                staticImageCount++;
+                            }
+                            return;
+                        }
+
+                        // Trường hợp D: Ảnh tĩnh VML (<v:imagedata> bên trong <w:pict>)
+                        if (local === "imagedata") {
+                            const rId = getAttrAnyNs(node, "id") || getAttrAnyNs(node, "href");
+                            if (rId && imageDataMap[rId] && !seenImagesInParagraph.has(rId)) {
+                                seenImagesInParagraph.add(rId);
+                                pHtml += `<img src="${imageDataMap[rId].dataUrl}" class="graph-img" alt="Ảnh hình vẽ" />`;
+                                staticImageCount++;
+                            }
+                            return;
+                        }
+
+                        // Trường hợp E: Văn bản & Ngắt dòng
                         if (name === "w:t") {
                             pHtml += escapeHtml(node.textContent);
                         } else if (name === "w:br") {
                             pHtml += "<br/>";
-                        } else if (name === "a:blip") {
-                            const embedId = node.getAttribute("r:embed");
-                            if (embedId && imageDataMap[embedId]) {
-                                pHtml += `<img src="${imageDataMap[embedId]}" alt="Hình đồ thị" />`;
-                            }
-                        } else if (name === "v:imagedata") {
-                            const rId = node.getAttribute("r:id");
-                            if (rId && imageDataMap[rId]) {
-                                pHtml += `<img src="${imageDataMap[rId]}" alt="Hình vẽ" />`;
-                            }
                         } else {
                             for (let child of node.childNodes) {
                                 walkNodes(child);
@@ -413,12 +916,11 @@
                 }
 
                 richEditor.innerHTML = htmlOutput;
-                const imgCount = Object.keys(imageDataMap).length;
-                fileNameText.textContent = `Đã nạp: ${file.name} (${imgCount} hình ảnh đồ thị)`;
-                showAlert(`Tải file thành công! Đã bảo toàn ${imgCount} hình ảnh từ tệp Word.`);
+                fileNameText.textContent = `Đã nạp: ${file.name} (${equationCount + mathTypeCount} công thức, ${staticImageCount} ảnh tĩnh PNG/đồ thị)`;
+                showAlert(`Tải tệp thành công! Nhận diện ${equationCount} Word Equation, ${mathTypeCount} MathType và trích xuất nguyên vẹn ${staticImageCount} ảnh tĩnh PNG/hình vẽ.`);
             } catch (err) {
                 console.error(err);
-                showAlert("Lỗi khi đọc tệp .docx. Vui lòng đảm bảo tệp không bị đặt mật khẩu.", true);
+                showAlert("Lỗi khi đọc tệp .docx. Vui lòng kiểm tra định dạng tệp hoặc thử sao chép-dán trực tiếp nội dung vào khung soạn thảo.", true);
             }
         });
 
@@ -429,14 +931,12 @@
                 .replace(/>/g, "&gt;");
         }
 
-        // --- 4. BỘ PHÂN TÍCH CÂU HỎI & [HDG] (TUÂN THỦ QUY TẮC CỦA NGƯỜI DÙNG) ---
+        // --- 6. BỘ PHÂN TÍCH CÂU HỎI & [HDG] ---
         function parseQuestionsFromEditor() {
-            // Tách nội dung editor thành các dòng (block) độc lập nhưng giữ nguyên thẻ HTML bên trong (như <img>, <sup>, <sub>)
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = richEditor.innerHTML;
 
             const blocks = [];
-            // Chuẩn hóa các phần tử cấp block (<p>, <div>, <br>) thành từng dòng logic
             const extractBlocks = (container) => {
                 let currentLine = "";
                 container.childNodes.forEach(node => {
@@ -456,7 +956,6 @@
                                 blocks.push(currentLine.trim());
                                 currentLine = "";
                             }
-                            // Kiểm tra nếu bên trong <p> có <br> thì tách tiếp theo <br>
                             if (node.innerHTML.match(/<br\s*\/?>/i)) {
                                 const subParts = node.innerHTML.split(/<br\s*\/?>/i);
                                 subParts.forEach(sp => {
@@ -484,39 +983,32 @@
 
             const questions = [];
             let currentQ = null;
-            let inHDG = false; // Cờ đánh dấu đã gặp [HDG] hay chưa
+            let inHDG = false;
 
-            // Regex kiểm tra chữ "Câu" đứng ĐẦU DÒNG của hàng (bỏ qua thẻ định dạng như <b>, <strong>, <span> ở đầu)
             const newQuestionRegex = /^(?:<[^>]+>\s*)*Câu\s+\d+\s*[:.)]?\s*/i;
-            // Regex kiểm tra thẻ [HDG]
             const hdgTagRegex = /^(?:<[^>]+>\s*)*\[HDG\]\s*[:.)]?\s*/i;
-            // Regex kiểm tra phương án trắc nghiệm A. B. C. D. đứng đầu dòng (CHỈ áp dụng khi CHƯA gặp [HDG])
-            const optionRegex = /^(?:<[^>]+>\s*)*([A-D])\s*[.)]\s*(.*)$/i;
 
             blocks.forEach(lineHtml => {
-                // Lấy text thuần để kiểm tra từ khóa đầu dòng
                 const plainText = lineHtml.replace(/<[^>]*>/g, '').trim();
 
-                // 1. Luôn ưu tiên kiểm tra "Câu ..." đứng đầu dòng -> Bắt đầu câu mới & reset trạng thái [HDG]
+                // 1. Gặp chữ "Câu" đứng đầu dòng -> Câu mới & reset trạng thái [HDG]
                 if (/^Câu\s+\d+\b/i.test(plainText)) {
                     if (currentQ) {
                         questions.push(currentQ);
                     }
-                    inHDG = false; // Thoát khỏi [HDG] của câu trước
-                    // Loại bỏ nhãn "Câu XX:" cũ ở đầu để khi trộn sẽ đánh số lại tự động
+                    inHDG = false;
                     const cleanStem = lineHtml.replace(newQuestionRegex, '').trim();
                     currentQ = {
                         stemLines: cleanStem ? [cleanStem] : [],
-                        options: [], // Mảng chứa { label: 'A', contentHtml: '...' }
-                        hdgLines: [] // Mảng chứa toàn bộ các dòng sau [HDG] (bao gồm cả ảnh, a), A. ...)
+                        options: [],
+                        hdgLines: []
                     };
                     return;
                 }
 
-                // Nếu chưa gặp câu hỏi nào thì bỏ qua dòng tiêu đề đầu đề
                 if (!currentQ) return;
 
-                // 2. Kiểm tra gặp [HDG]
+                // 2. Gặp thẻ [HDG]
                 if (/^\[HDG\]/i.test(plainText)) {
                     inHDG = true;
                     const afterHdg = lineHtml.replace(hdgTagRegex, '').trim();
@@ -526,25 +1018,22 @@
                     return;
                 }
 
-                // 3. Nếu ĐANG Ở TRONG [HDG]: Mọi dòng (kể cả a), b), A., B., hình ảnh...) đều thuộc về lời giải [HDG], KHÔNG coi là phương án trộn!
+                // 3. Sau [HDG]: Giữ nguyên toàn bộ (kể cả a), b), A., B., công thức, ảnh PNG...) vào hdgLines
                 if (inHDG) {
                     currentQ.hdgLines.push(lineHtml);
                     return;
                 }
 
-                // 4. Nếu CHƯA GẶP [HDG]: Kiểm tra xem có phải phương án A., B., C., D. không
-                // Lưu ý: Các ý tự luận a), b) có dấu ngoặc đơn thường sẽ không khớp [A-D]. nếu phân biệt hoa thường, hoặc chỉ trộn khi đủ 4 phương án A, B, C, D in hoa
+                // 4. Trước [HDG]: Kiểm tra phương án trắc nghiệm A., B., C., D.
                 const plainOptionMatch = plainText.match(/^([A-D])\.\s+/);
                 if (plainOptionMatch) {
                     const label = plainOptionMatch[1].toUpperCase();
-                    // Xóa nhãn A. B. C. D. ở đầu dòng HTML
                     const contentHtml = lineHtml.replace(/^(?:<[^>]+>\s*)*[A-D]\.\s*/i, '').trim();
                     currentQ.options.push({
                         originalLabel: label,
                         contentHtml: contentHtml
                     });
                 } else {
-                    // Ngược lại (đề bài, ảnh đồ thị, hoặc các ý tự luận a), b)...) -> Thêm vào thân câu hỏi (stemLines)
                     currentQ.stemLines.push(lineHtml);
                 }
             });
@@ -556,7 +1045,7 @@
             return questions;
         }
 
-        // --- 5. THUẬT TOÁN TRỘN ĐỀ ---
+        // --- 7. THUẬT TOÁN TRỘN ĐỀ ---
         function shuffleArray(array) {
             const arr = [...array];
             for (let i = arr.length - 1; i > 0; i--) {
@@ -593,7 +1082,6 @@
                     qList = shuffleArray(qList);
                 }
 
-                // Đảo phương án nếu là câu trắc nghiệm (có từ 2 phương án A., B. trở lên)
                 qList.forEach(q => {
                     if (doShuffleOpt && q.options.length >= 2) {
                         q.options = shuffleArray(q.options);
@@ -610,10 +1098,10 @@
             renderTabs();
             renderExamPreview(0);
             document.getElementById('exportActions').style.display = 'flex';
-            showAlert(`Đã trộn thành công ${numVersions} mã đề (${parsedQuestions.length} câu/đề), giữ nguyên toàn bộ hình ảnh đồ thị!`);
+            showAlert(`Đã trộn thành công ${numVersions} mã đề (${parsedQuestions.length} câu/đề) với đầy đủ công thức toán học & ảnh tĩnh PNG!`);
         });
 
-        // --- 6. HIỂN THỊ GIAO DIỆN XEM TRƯỚC ---
+        // --- 8. HIỂN THỊ GIAO DIỆN XEM TRƯỚC & RENDER CÔNG THỨC KATEX ---
         function renderTabs() {
             const tabsContainer = document.getElementById('versionTabs');
             tabsContainer.innerHTML = '';
@@ -651,7 +1139,7 @@
                 <div class="border-b-2 border-slate-800 pb-3 mb-5 flex justify-between items-end">
                     <div>
                         <p class="text-xs font-bold uppercase text-slate-500">ĐỀ KIỂM TRA ĐỊNH KỲ</p>
-                        <h3 class="text-lg font-bold text-slate-900">MÔN: VẬT LÝ</h3>
+                        <h3 class="text-lg font-bold text-slate-900">MÔN: VẬT LÝ - TOÁN HỌC</h3>
                     </div>
                     <div class="border-2 border-slate-800 px-3 py-1 font-bold text-sm">
                         Mã đề: ${exam.code}
@@ -663,7 +1151,6 @@
                 const qNum = qIdx + 1;
                 html += `<div class="question-card pb-4 border-b border-slate-100 last:border-none">`;
                 
-                // Thân câu hỏi + Ảnh đồ thị đi kèm
                 q.stemLines.forEach((line, lIdx) => {
                     if (lIdx === 0) {
                         html += `<div class="text-sm leading-relaxed text-slate-800"><span class="font-bold text-indigo-900">Câu ${qNum}:</span> ${line}</div>`;
@@ -672,7 +1159,6 @@
                     }
                 });
 
-                // Nếu là câu trắc nghiệm có phương án A, B, C, D
                 if (q.options.length > 0) {
                     html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2.5 pl-2">`;
                     q.options.forEach(opt => {
@@ -681,7 +1167,6 @@
                     html += `</div>`;
                 }
 
-                // Hiển thị phần Hướng dẫn giải [HDG] (nếu có và đang bật hiển thị)
                 if (showHDG && q.hdgLines.length > 0) {
                     html += `
                         <div class="mt-3 p-3 rounded-lg bg-amber-50/80 border border-amber-200/80 text-sm text-slate-700 space-y-1">
@@ -695,9 +1180,43 @@
             });
 
             preview.innerHTML = html;
+
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(preview, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false },
+                        { left: '\\(', right: '\\)', display: false },
+                        { left: '\\[', right: '\\]', display: true }
+                    ],
+                    throwOnError: false
+                });
+            }
         }
 
-        // --- 7. XUẤT FILE WORD (.DOC) GIỮ NGUYÊN ẢNH ĐỒ THỊ ---
+        // --- 9. XUẤT FILE WORD (.DOC) KÈM CÔNG THỨC & ẢNH TĨNH PNG ---
+        function convertHtmlLatexToWordMathML(htmlStr) {
+            if (typeof katex === 'undefined') return htmlStr;
+
+            let processed = htmlStr.replace(/\$\$([\s\S]+?)\$\$/g, (match, tex) => {
+                try {
+                    const mathml = katex.renderToString(tex.trim(), { output: 'mathml', displayMode: true, throwOnError: false });
+                    const mTag = mathml.match(/<math[\s\S]*?<\/math>/i);
+                    return mTag ? mTag[0] : match;
+                } catch (e) { return match; }
+            });
+
+            processed = processed.replace(/\$([^\$]+?)\$/g, (match, tex) => {
+                try {
+                    const mathml = katex.renderToString(tex.trim(), { output: 'mathml', displayMode: false, throwOnError: false });
+                    const mTag = mathml.match(/<math[\s\S]*?<\/math>/i);
+                    return mTag ? mTag[0] : match;
+                } catch (e) { return match; }
+            });
+
+            return processed;
+        }
+
         document.getElementById('exportDocBtn').addEventListener('click', () => {
             const exam = generatedExams[currentTabIndex];
             if (!exam) return;
@@ -706,7 +1225,7 @@
             let docBody = `
                 <table style="width:100%; border-bottom: 2px solid #000; margin-bottom: 15px;">
                     <tr>
-                        <td><strong>ĐỀ KIỂM TRA</strong><br/>Môn: Vật Lý</td>
+                        <td><strong>ĐỀ KIỂM TRA</strong><br/>Môn: Vật Lý - Toán Học</td>
                         <td style="text-align:right;"><span style="border: 1px solid #000; padding: 4px 10px;"><strong>Mã đề: ${exam.code}</strong></span></td>
                     </tr>
                 </table>
@@ -715,33 +1234,37 @@
             exam.questions.forEach((q, qIdx) => {
                 const qNum = qIdx + 1;
                 q.stemLines.forEach((line, lIdx) => {
+                    const wordLine = convertHtmlLatexToWordMathML(line);
                     if (lIdx === 0) {
-                        docBody += `<p style="margin: 6px 0;"><strong>Câu ${qNum}:</strong> ${line}</p>`;
+                        docBody += `<p style="margin: 6px 0;"><strong>Câu ${qNum}:</strong> ${wordLine}</p>`;
                     } else {
-                        docBody += `<p style="margin: 6px 0;">${line}</p>`;
+                        docBody += `<p style="margin: 6px 0;">${wordLine}</p>`;
                     }
                 });
 
                 if (q.options.length > 0) {
                     q.options.forEach(opt => {
-                        docBody += `<p style="margin: 3px 0 3px 18px;"><strong>${opt.newLabel}.</strong> ${opt.contentHtml}</p>`;
+                        const wordOpt = convertHtmlLatexToWordMathML(opt.contentHtml);
+                        docBody += `<p style="margin: 3px 0 3px 18px;"><strong>${opt.newLabel}.</strong> ${wordOpt}</p>`;
                     });
                 }
 
                 if (showHDG && q.hdgLines.length > 0) {
                     docBody += `<p style="margin: 6px 0; color: #78350f;"><strong>[HDG]</strong></p>`;
                     q.hdgLines.forEach(hLine => {
-                        docBody += `<p style="margin: 3px 0 3px 12px; color: #334155;">${hLine}</p>`;
+                        const wordHLine = convertHtmlLatexToWordMathML(hLine);
+                        docBody += `<p style="margin: 3px 0 3px 12px; color: #334155;">${wordHLine}</p>`;
                     });
                 }
             });
 
             const fullHtml = `
-                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns:m='http://schemas.microsoft.com/office/2004/12/omml' xmlns='http://www.w3.org/TR/REC-html40'>
                 <head><meta charset='utf-8'><title>Ma de ${exam.code}</title>
                 <style>
                     body { font-family: "Times New Roman", serif; font-size: 13pt; line-height: 1.4; }
-                    img { max-width: 450px; height: auto; }
+                    img.graph-img { max-width: 450px; height: auto; }
+                    img.math-inline-img { vertical-align: middle; }
                 </style>
                 </head>
                 <body>${docBody}</body>
@@ -759,4 +1282,5 @@
             URL.revokeObjectURL(url);
         });
     </script>
-</body>  
+</body>
+</html>
